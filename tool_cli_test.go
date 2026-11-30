@@ -24,7 +24,7 @@ func TestLocalToolCLIUsesSameHandlersAndCatalogue(t *testing.T) {
 		t.Fatalf("CLI output: %s %v", out.String(), err)
 	}
 	for _, tc := range []struct{ tool, input string }{
-		{"logout", `{}`}, {"get_messages", `{}`}, {"search_messages", `{}`},
+		{"logout", `{}`}, {"get_messages", `{}`}, {"search_messages", `{}`}, {"resolve_phone", `{}`},
 		{"get_status", `{"unexpected":true}`}, {"get_status", `{} {}`}, {"get_status", `null`},
 		{"start_monitor", `{"chat_id":"123@s.whatsapp.net","consumer_id":"other","instructions":"reply"}`},
 	} {

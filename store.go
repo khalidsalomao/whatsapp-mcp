@@ -262,6 +262,17 @@ func (a *archive) writeContact(c contact, preserveName bool) error {
 	return err
 }
 
+// Index a resolved WhatsApp recipient without overwriting any existing
+// saved contact name or push name.
+func (a *archive) indexContact(id, pushName string) error {
+	a.writeMu.Lock()
+	defer a.writeMu.Unlock()
+	id = a.canonical(id)
+	_, err := a.db.Exec(`INSERT INTO contacts VALUES(?,'',?) ON CONFLICT(jid) DO UPDATE SET
+ push_name=CASE WHEN contacts.push_name='' THEN excluded.push_name ELSE contacts.push_name END`, id, pushName)
+	return err
+}
+
 func (a *archive) save(m message) error {
 	return a.saveObserved(m, false)
 }

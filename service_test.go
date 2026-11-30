@@ -18,7 +18,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/proto/waVnameCert"
 	"go.mau.fi/whatsmeow/types"
+	"google.golang.org/protobuf/proto"
 )
 
 func testBridge(t *testing.T) *bridge {
@@ -27,9 +29,22 @@ func testBridge(t *testing.T) *bridge {
 	if err := a.saveContact(contact{ID: "123@s.whatsapp.net", Name: "Test Contact"}); err != nil {
 		t.Fatal(err)
 	}
-	return &bridge{a: a, ctx: context.Background(), connectedFn: func() bool { return true }, sendFn: func(context.Context, types.JID, *waE2E.Message, whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
-		return whatsmeow.SendResponse{Timestamp: time.Now()}, nil
-	}}
+	return &bridge{a: a, ctx: context.Background(), connectedFn: func() bool { return true },
+		sendFn: func(context.Context, types.JID, *waE2E.Message, whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
+			return whatsmeow.SendResponse{Timestamp: time.Now()}, nil
+		},
+		isOnWhatsAppFn: func(_ context.Context, phones []string) ([]types.IsOnWhatsAppResponse, error) {
+			out := make([]types.IsOnWhatsAppResponse, len(phones))
+			for i, phone := range phones {
+				out[i] = types.IsOnWhatsAppResponse{
+					Query: phone,
+					JID:   types.NewJID(strings.TrimPrefix(phone, "+"), types.DefaultUserServer),
+					IsIn:  true,
+				}
+			}
+			return out, nil
+		},
+	}
 }
 
 func TestSendExactlyOnceOnConcurrentRetries(t *testing.T) {
@@ -197,14 +212,17 @@ func TestMCPWireDiscoveryAndTools(t *testing.T) {
 	}
 	defer session.Close()
 	list, err := session.ListTools(ctx, nil)
-	if err != nil || len(list.Tools) != 15 {
+	if err != nil || len(list.Tools) != 16 {
 		t.Fatalf("tools: %+v %v", list, err)
 	}
 	for _, tool := range list.Tools {
 		switch tool.Name {
-		case "send_message", "start_monitor", "stop_monitor", "claim_reply_jobs", "draft_reply", "send_reply", "skip_reply":
+		case "resolve_phone", "send_message", "start_monitor", "stop_monitor", "claim_reply_jobs", "draft_reply", "send_reply", "skip_reply":
 			if tool.Annotations.ReadOnlyHint {
 				t.Fatalf("mutation declared read-only: %s", tool.Name)
+			}
+			if tool.Name == "resolve_phone" && (tool.Annotations.OpenWorldHint == nil || !*tool.Annotations.OpenWorldHint || !tool.Annotations.IdempotentHint || tool.Annotations.DestructiveHint == nil || *tool.Annotations.DestructiveHint) {
+				t.Fatalf("unexpected resolve_phone annotations: %+v", tool.Annotations)
 			}
 		default:
 			if !tool.Annotations.ReadOnlyHint {
@@ -220,6 +238,8 @@ func TestMCPWireDiscoveryAndTools(t *testing.T) {
 		{"get_status", map[string]any{}, false},
 		{"search_contacts", map[string]any{"query": "Test"}, false},
 		{"list_chats", map[string]any{}, false},
+		{"resolve_phone", map[string]any{"phone": "+552124155450"}, false},
+		{"resolve_phone", map[string]any{}, true},
 		{"get_messages", map[string]any{"chat_id": "123@s.whatsapp.net"}, false},
 		{"get_message", map[string]any{"chat_id": "123@s.whatsapp.net", "message_id": "tool-message"}, false},
 		{"get_message", map[string]any{"chat_id": "123@s.whatsapp.net", "message_id": "absent"}, true},
@@ -277,5 +297,204 @@ func TestLocalClientDoesNotFollowRedirects(t *testing.T) {
 	}
 	if errors.Is(err, io.EOF) {
 		t.Fatal("unexpected remote response")
+	}
+}
+
+func TestNormalizePhoneValidationBeforeNetwork(t *testing.T) {
+	b := testBridge(t)
+	b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+		t.Fatal("unexpected network call")
+		return nil, nil
+	}
+	for _, raw := range []string{"", "   ", "abc", "+55abc", "123@s.whatsapp.net", "00552124155450", "02124155450", "+123456", "+1234567890123456", "++552124155450", "+55+2124155450"} {
+		if _, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: raw}); err == nil {
+			t.Fatalf("accepted invalid phone %q", raw)
+		}
+	}
+	for _, tc := range []struct{ raw, want string }{
+		{"+552124155450", "+552124155450"},
+		{"552124155450", "+552124155450"},
+		{"  +55 (21) 2415-5450 ", "+552124155450"},
+		{"+1.555.123.4567", "+15551234567"},
+	} {
+		got, err := normalizePhone(tc.raw)
+		if err != nil || got != tc.want {
+			t.Fatalf("normalizePhone(%q) = %q, %v; want %q", tc.raw, got, err, tc.want)
+		}
+	}
+}
+
+func TestResolvePhoneGuardsAndSanitizedErrors(t *testing.T) {
+	b := testBridge(t)
+	b.connectedFn = func() bool { return false }
+	if _, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+552124155450"}); err == nil {
+		t.Fatal("accepted lookup while disconnected")
+	}
+	b.connectedFn = func() bool { return true }
+
+	for _, flip := range []string{"mismatch", "revoked"} {
+		b.accountMismatch, b.eventsRevoked = flip == "mismatch", flip == "revoked"
+		if _, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+552124155450"}); err == nil {
+			t.Fatalf("accepted lookup while %s", flip)
+		}
+	}
+	b.accountMismatch, b.eventsRevoked = false, false
+
+	// Mid-flight logout/mismatch during IsOnWhatsApp must abort before writing SQLite.
+	b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+		b.mu.Lock()
+		b.eventsRevoked = true
+		b.mu.Unlock()
+		return []types.IsOnWhatsAppResponse{{Query: "+5521999990001", JID: types.NewJID("5521999990001", types.DefaultUserServer), IsIn: true}}, nil
+	}
+	if _, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+5521999990001"}); err == nil {
+		t.Fatal("wrote contact after mid-flight logout")
+	}
+	b.eventsRevoked = false
+
+	// Partial response + raw error must not leak internal errors or write SQLite.
+	b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+		return []types.IsOnWhatsAppResponse{{Query: "+5521999990002", JID: types.NewJID("5521999990002", types.DefaultUserServer), IsIn: true}}, errors.New("raw usync secret details")
+	}
+	_, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+5521999990002"})
+	if err == nil || strings.Contains(err.Error(), "raw usync") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	p, err := b.a.contacts(context.Background(), listInput{Query: "552199999000"})
+	if err != nil || len(p.Items) != 0 {
+		t.Fatalf("partial/revoked error polluted contacts: %+v %v", p, err)
+	}
+
+	// Timeout error is sanitized.
+	b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+		return nil, context.DeadlineExceeded
+	}
+	if _, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+5521999990003"}); err == nil || !strings.Contains(err.Error(), "timed out") {
+		t.Fatalf("unexpected timeout error: %v", err)
+	}
+}
+
+func TestResolvePhoneUnregisteredDoesNotIndex(t *testing.T) {
+	b := testBridge(t)
+	for _, resp := range [][]types.IsOnWhatsAppResponse{
+		nil,
+		{{Query: "+552100000000", IsIn: false}},
+	} {
+		b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+			return resp, nil
+		}
+		out, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+552100000000"})
+		if err != nil || out.Registered || out.RecipientID != "" {
+			t.Fatalf("unexpected unregistered result: %+v %v", out, err)
+		}
+	}
+	p, err := b.a.contacts(context.Background(), listInput{Query: "552100000000"})
+	if err != nil || len(p.Items) != 0 {
+		t.Fatalf("unregistered lookup wrote contact: %+v %v", p, err)
+	}
+}
+
+func TestResolvePhoneIndexesAndUnlocksSendMonitorAndEvents(t *testing.T) {
+	b := testBridge(t)
+	if err := b.a.setMeta("account", "999@s.whatsapp.net"); err != nil {
+		t.Fatal(err)
+	}
+	receiver := &fakeEventReceiver{}
+	b.eventHub = newEventHub(b.a, func() bool { return true })
+	b.eventHub.http = receiver.client(t)
+
+	b.isOnWhatsAppFn = func(_ context.Context, phones []string) ([]types.IsOnWhatsAppResponse, error) {
+		if len(phones) != 1 || phones[0] != "+552124155450" {
+			t.Fatalf("unexpected phones: %v", phones)
+		}
+		return []types.IsOnWhatsAppResponse{{
+			Query:       "+552124155450",
+			JID:         types.NewJID("552124155450", types.DefaultUserServer),
+			PhoneNumber: types.NewJID("552124155450", types.DefaultUserServer),
+			IsIn:        true,
+			VerifiedName: &types.VerifiedName{
+				Details: &waVnameCert.VerifiedNameCertificate_Details{
+					VerifiedName: proto.String("IRM Humaita"),
+				},
+			},
+		}}, nil
+	}
+
+	out, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+55 (21) 2415-5450"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !out.Registered || out.RecipientID != "552124155450@s.whatsapp.net" || out.VerifiedName != "IRM Humaita" {
+		t.Fatalf("unexpected resolve result: %+v", out)
+	}
+
+	// Send, monitor, and event subscription all succeed for the resolved recipient.
+	sent, err := b.send(context.Background(), sendInput{Recipient: out.RecipientID, outboundContent: outboundContent{Text: "Ola"}, RequestID: "resolve-send-1"})
+	if err != nil || sent.State != "acknowledged" || sent.Recipient != out.RecipientID {
+		t.Fatalf("send after resolve failed: %+v %v", sent, err)
+	}
+	watch, err := b.a.startMonitor(context.Background(), startMonitorInput{ChatID: out.RecipientID, ConsumerID: "codex:test", Instructions: "Notify user"})
+	if err != nil || watch.ChatID != out.RecipientID {
+		t.Fatalf("monitor after resolve failed: %+v %v", watch, err)
+	}
+	reply := b.eventHub.call(context.Background(), "subscribe", eventInput(out.RecipientID))
+	if reply.Error != nil {
+		t.Fatalf("events/subscribe after resolve failed: %+v", reply.Error)
+	}
+
+	// Preserves existing saved name and existing push_name without clobbering.
+	if err := b.a.saveContact(contact{ID: "123@s.whatsapp.net", Name: "Saved Name", PushName: "Original Push"}); err != nil {
+		t.Fatal(err)
+	}
+	b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+		return []types.IsOnWhatsAppResponse{{
+			Query: "+5511912345678",
+			JID:   types.NewJID("123", types.DefaultUserServer),
+			IsIn:  true,
+			VerifiedName: &types.VerifiedName{
+				Details: &waVnameCert.VerifiedNameCertificate_Details{
+					VerifiedName: proto.String("Different Biz Name"),
+				},
+			},
+		}}, nil
+	}
+	if _, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+5511912345678"}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := b.a.contacts(context.Background(), listInput{Query: "123@s.whatsapp.net"})
+	if err != nil || len(p.Items) != 1 || p.Items[0].Name != "Saved Name" || p.Items[0].PushName != "Original Push" {
+		t.Fatalf("resolve clobbered existing contact: %+v %v", p, err)
+	}
+}
+
+func TestResolvePhoneCanonicalizesLIDAndRejectsInvalidServer(t *testing.T) {
+	b := testBridge(t)
+	// LID + PN in response stores alias and returns canonical PN.
+	b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+		return []types.IsOnWhatsAppResponse{{
+			Query:       "5521988887777",
+			JID:         types.JID{User: "888777", Device: 2, Server: types.HiddenUserServer},
+			PhoneNumber: types.NewJID("5521988887777", types.DefaultUserServer),
+			IsIn:        true,
+		}}, nil
+	}
+	out, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+5521988887777"})
+	if err != nil || out.RecipientID != "5521988887777@s.whatsapp.net" {
+		t.Fatalf("LID->PN canonicalization failed: %+v %v", out, err)
+	}
+	if got := b.a.canonical("888777@lid"); got != "5521988887777@s.whatsapp.net" {
+		t.Fatalf("alias not persisted: %q", got)
+	}
+
+	// Group JID from network must be rejected and never indexed.
+	b.isOnWhatsAppFn = func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error) {
+		return []types.IsOnWhatsAppResponse{{
+			Query: "+5521988886666",
+			JID:   types.NewJID("123-456", types.GroupServer),
+			IsIn:  true,
+		}}, nil
+	}
+	if _, err := b.resolvePhone(context.Background(), resolvePhoneInput{Phone: "+5521988886666"}); err == nil {
+		t.Fatal("accepted group JID from IsOnWhatsApp")
 	}
 }

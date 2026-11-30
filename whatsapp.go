@@ -40,6 +40,7 @@ type bridge struct {
 	sendFn          func(context.Context, types.JID, *waE2E.Message, whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 	uploadFn        func(context.Context, io.Reader, io.ReadWriteSeeker, whatsmeow.MediaType) (whatsmeow.UploadResponse, error)
 	connectedFn     func() bool
+	isOnWhatsAppFn  func(context.Context, []string) ([]types.IsOnWhatsAppResponse, error)
 	eventHub        *eventHub
 }
 
@@ -60,6 +61,7 @@ func newBridge(ctx context.Context, dir string, a *archive) (*bridge, error) {
 	}
 	b.uploadFn = cli.UploadReader
 	b.connectedFn = func() bool { return cli.IsConnected() && cli.IsLoggedIn() }
+	b.isOnWhatsAppFn = cli.IsOnWhatsApp
 	b.eventHub = newEventHub(a, func() bool {
 		b.mu.Lock()
 		blocked := b.accountMismatch || b.eventsRevoked

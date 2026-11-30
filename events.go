@@ -95,7 +95,7 @@ func eventCatalog() any {
 		"name":        messageEventName,
 		"description": "A newly observed incoming WhatsApp message in one exact chat. Excludes history imports, edits, deletions and your own messages. Payload contains identifiers; use get_message to fetch current content. No replay cursor.",
 		"delivery":    []string{"webhook"},
-		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{"chat_id": map[string]any{"type": "string", "description": "Exact chat ID returned by list_chats or search_contacts"}}, "required": []string{"chat_id"}, "additionalProperties": false},
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{"chat_id": map[string]any{"type": "string", "description": "Exact chat ID returned by list_chats, search_contacts, or resolve_phone"}}, "required": []string{"chat_id"}, "additionalProperties": false},
 		"payloadSchema": map[string]any{"type": "object", "properties": map[string]any{
 			"chat_id": map[string]string{"type": "string"}, "message_id": map[string]string{"type": "string"},
 			"sender_id": map[string]string{"type": "string"}, "timestamp_unix": map[string]string{"type": "integer"}, "kind": map[string]string{"type": "string"},

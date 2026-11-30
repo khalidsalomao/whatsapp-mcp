@@ -11,6 +11,7 @@ import (
 // integrations that invoke commands. Pair/logout remain separate.
 var localToolPaths = map[string]string{
 	"get_status": "/status", "search_contacts": "/contacts", "list_chats": "/chats",
+	"resolve_phone": "/contacts/resolve",
 	"get_messages": "/messages", "get_message": "/message", "search_messages": "/messages",
 	"send_message": "/send", "start_monitor": "/monitors/start", "list_monitors": "/monitors/list",
 	"stop_monitor": "/monitors/stop", "claim_reply_jobs": "/reply-jobs/claim", "draft_reply": "/reply-jobs/draft",
@@ -30,7 +31,7 @@ func callLocalTool(ctx context.Context, c *localClient, tool string, input io.Re
 	if decoder.Decode(new(any)) != io.EOF {
 		return errors.New("expected one JSON object")
 	}
-	for name, required := range map[string]string{"get_messages": "chat_id", "search_messages": "query"} {
+	for name, required := range map[string]string{"get_messages": "chat_id", "search_messages": "query", "resolve_phone": "phone"} {
 		if name == tool && (len(in[required]) == 0 || string(in[required]) == `""` || string(in[required]) == "null") {
 			return errors.New(required + " is required")
 		}

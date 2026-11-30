@@ -95,14 +95,16 @@ remove its settings.
 | Task | Tools |
 | --- | --- |
 | Check the connection and cache | `get_status` |
-| Find contacts and chats | `search_contacts`, `list_chats` |
+| Find contacts and chats | `search_contacts`, `list_chats`, `resolve_phone` |
 | Read and search messages | `get_messages`, `get_message`, `search_messages` |
 | Send or react | `send_message` |
 | Manage conversation monitors | `start_monitor`, `list_monitors`, `stop_monitor` |
 | Process reply jobs | `claim_reply_jobs`, `draft_reply`, `send_reply`, `skip_reply`, `list_reply_jobs` |
 
 For paginated queries, pass `next_offset` back as `offset`. Use `search_messages`
-to filter by chat, sender, and RFC 3339 time range.
+to filter by chat, sender, and RFC 3339 time range. Use `resolve_phone` with an
+international E.164 phone number to verify and index a new WhatsApp recipient
+before sending or monitoring.
 
 To send, use an exact `recipient_id` from a lookup, a unique `request_id`, and
 one of `text`, `reaction`, or `media`. Use `reply_to_message_id` to quote a

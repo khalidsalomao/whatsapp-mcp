@@ -43,7 +43,7 @@ type status struct {
 }
 
 type sendInput struct {
-	Recipient string `json:"recipient_id" jsonschema:"Exact recipient_id or chat_id returned by search_contacts or list_chats. Names are rejected."`
+	Recipient string `json:"recipient_id" jsonschema:"Exact recipient_id or chat_id returned by search_contacts, list_chats, or resolve_phone. Names are rejected."`
 	outboundContent
 	RequestID string `json:"request_id" jsonschema:"Unique UUID for this user-authorized send; reuse exactly the same ID and arguments on retries. Never generate a new ID to retry an uncertain send."`
 	ReplyTo   string `json:"reply_to_message_id,omitempty" jsonschema:"A message ID from this same chat. Required for reactions; optional to quote a message with text or media."`
@@ -54,6 +54,16 @@ type sendResult struct {
 	Recipient string `json:"recipient_id"`
 	State     string `json:"state"`
 	Note      string `json:"note"`
+}
+type resolvePhoneInput struct {
+	Phone string `json:"phone" jsonschema:"International phone number with country code (E.164, e.g. +552124155450). One number per call."`
+}
+type resolvePhoneResult struct {
+	Phone        string `json:"phone"`
+	Registered   bool   `json:"registered"`
+	RecipientID  string `json:"recipient_id,omitempty"`
+	VerifiedName string `json:"verified_name,omitempty"`
+	Note         string `json:"note,omitempty"`
 }
 
 var requestPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{8,128}$`)
@@ -127,7 +137,7 @@ func (b *bridge) sendWithGuard(ctx context.Context, in sendInput, job *replyJob)
 	}
 	var known int
 	if err = b.a.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM (SELECT jid FROM contacts WHERE jid=? UNION SELECT jid FROM chats WHERE jid=?)", in.Recipient, in.Recipient).Scan(&known); err != nil || known == 0 {
-		return out, errors.New("recipient is not in the local contact/chat index; look it up first")
+		return out, errors.New("recipient is not in the local contact/chat index; look it up first with search_contacts, list_chats, or resolve_phone")
 	}
 	target, err := b.a.target(ctx, in)
 	if err != nil {
@@ -198,6 +208,147 @@ func (b *bridge) sendWithGuard(ctx context.Context, in sendInput, job *replyJob)
 		}
 	}
 	return out, nil
+}
+
+func normalizePhone(raw string) (string, error) {
+	s := strings.TrimSpace(raw)
+	s = strings.TrimPrefix(s, "+")
+	digits := make([]byte, 0, len(s))
+	for _, r := range s {
+		switch {
+		case r >= '0' && r <= '9':
+			digits = append(digits, byte(r))
+		case r == ' ' || r == '-' || r == '(' || r == ')' || r == '.':
+		default:
+			return "", errors.New("provide an international phone number with country code (E.164, e.g. +552124155450, without a leading 0 or 00)")
+		}
+	}
+	if len(digits) < 7 || len(digits) > 15 || digits[0] == '0' {
+		return "", errors.New("provide an international phone number with country code (E.164, e.g. +552124155450, without a leading 0 or 00)")
+	}
+	return "+" + string(digits), nil
+}
+
+func matchWhatsAppPhoneResult(resp []types.IsOnWhatsAppResponse, phone string) (types.IsOnWhatsAppResponse, bool) {
+	want := strings.TrimPrefix(phone, "+")
+	for _, item := range resp {
+		if strings.TrimPrefix(strings.TrimSpace(item.Query), "+") == want {
+			return item, true
+		}
+	}
+	if len(resp) == 1 && strings.TrimSpace(resp[0].Query) == "" {
+		return resp[0], true
+	}
+	return types.IsOnWhatsAppResponse{}, false
+}
+
+func (b *bridge) canonicalResolvedRecipient(ctx context.Context, item types.IsOnWhatsAppResponse) (canonicalID, aliasLID string, err error) {
+	jid := item.JID.ToNonAD()
+	pn := item.PhoneNumber.ToNonAD()
+	var canonical, lid types.JID
+	switch {
+	case pn.Server == types.DefaultUserServer:
+		canonical = pn
+		if jid.Server == types.HiddenUserServer {
+			lid = jid
+		}
+	case jid.Server == types.DefaultUserServer:
+		canonical = jid
+	case jid.Server == types.HiddenUserServer:
+		canonical = jid
+		if b.client != nil && b.client.Store != nil && b.client.Store.LIDs != nil {
+			if mapped, lookupErr := b.client.Store.LIDs.GetPNForLID(ctx, jid); lookupErr == nil && !mapped.IsEmpty() {
+				mapped = mapped.ToNonAD()
+				if mapped.Server == types.DefaultUserServer {
+					canonical = mapped
+					lid = jid
+				}
+			}
+		}
+	default:
+		return "", "", errors.New("WhatsApp returned an invalid recipient ID")
+	}
+	canonicalID = canonical.String()
+	if canonical.Server == types.GroupServer {
+		return "", "", errors.New("WhatsApp returned an invalid recipient ID")
+	}
+	if _, err := validRecipient(canonicalID); err != nil {
+		return "", "", errors.New("WhatsApp returned an invalid recipient ID")
+	}
+	if !lid.IsEmpty() {
+		candidate := lid.String()
+		if _, lidErr := validRecipient(candidate); lidErr == nil && lid.Server == types.HiddenUserServer {
+			aliasLID = candidate
+		}
+	}
+	return canonicalID, aliasLID, nil
+}
+
+func (b *bridge) resolvePhone(ctx context.Context, in resolvePhoneInput) (resolvePhoneResult, error) {
+	phone, err := normalizePhone(in.Phone)
+	if err != nil {
+		return resolvePhoneResult{}, err
+	}
+	b.mu.Lock()
+	blocked := b.accountMismatch || b.eventsRevoked
+	b.mu.Unlock()
+	if blocked {
+		return resolvePhoneResult{}, errors.New("account changed or logged out; phone lookup is disabled")
+	}
+	if b.connectedFn == nil || !b.connectedFn() {
+		return resolvePhoneResult{}, errors.New("WhatsApp is disconnected; cannot look up phone number")
+	}
+	if b.isOnWhatsAppFn == nil {
+		return resolvePhoneResult{}, errors.New("WhatsApp phone lookup is unavailable")
+	}
+	lookupCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	resp, err := b.isOnWhatsAppFn(lookupCtx, []string{phone})
+	if err != nil {
+		switch {
+		case errors.Is(err, context.DeadlineExceeded):
+			return resolvePhoneResult{}, errors.New("WhatsApp phone lookup timed out")
+		case errors.Is(err, context.Canceled):
+			return resolvePhoneResult{}, errors.New("WhatsApp phone lookup canceled")
+		default:
+			return resolvePhoneResult{}, errors.New("WhatsApp phone lookup failed")
+		}
+	}
+	item, ok := matchWhatsAppPhoneResult(resp, phone)
+	if !ok || !item.IsIn {
+		return resolvePhoneResult{Phone: phone, Registered: false, Note: "Phone number is not registered on WhatsApp."}, nil
+	}
+	canonicalID, aliasLID, err := b.canonicalResolvedRecipient(lookupCtx, item)
+	if err != nil {
+		return resolvePhoneResult{}, err
+	}
+	var verifiedName string
+	if item.VerifiedName != nil && item.VerifiedName.Details != nil {
+		verifiedName = strings.TrimSpace(item.VerifiedName.Details.GetVerifiedName())
+	}
+
+	b.syncMu.Lock()
+	defer b.syncMu.Unlock()
+	b.mu.Lock()
+	blocked = b.accountMismatch || b.eventsRevoked
+	b.mu.Unlock()
+	if blocked {
+		return resolvePhoneResult{}, errors.New("account changed or logged out; phone lookup is disabled")
+	}
+	if aliasLID != "" {
+		if err := b.a.alias(aliasLID, canonicalID); err != nil {
+			return resolvePhoneResult{}, errors.New("could not save address mapping")
+		}
+	}
+	canonicalID = b.a.canonical(canonicalID)
+	if err := b.a.indexContact(canonicalID, verifiedName); err != nil {
+		return resolvePhoneResult{}, errors.New("could not index resolved contact")
+	}
+	note := "Phone number is registered on WhatsApp and indexed locally for send_message, start_monitor, and events/subscribe."
+	if verifiedName != "" {
+		note += " verified_name is external WhatsApp business metadata; confirm it matches the intended recipient before sending."
+	}
+	return resolvePhoneResult{Phone: phone, Registered: true, RecipientID: canonicalID, VerifiedName: verifiedName, Note: note}, nil
 }
 
 func (b *bridge) status() (status, error) {
@@ -321,6 +472,15 @@ func (b *bridge) handler() http.Handler {
 			return
 		}
 		v, e := b.send(r.Context(), in)
+		respond(w, v, e)
+	})
+	mux.HandleFunc("POST /contacts/resolve", func(w http.ResponseWriter, r *http.Request) {
+		var in resolvePhoneInput
+		if e := decodeRequest(w, r, &in); e != nil {
+			respond(w, nil, e)
+			return
+		}
+		v, e := b.resolvePhone(r.Context(), in)
 		respond(w, v, e)
 	})
 	mux.HandleFunc("POST /pair", func(w http.ResponseWriter, r *http.Request) {
