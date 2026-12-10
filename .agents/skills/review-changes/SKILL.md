@@ -1,11 +1,11 @@
 ---
 name: review-changes
-description: Review implemented changes against their goal and fix what holds up — gaps, regressions, excess, duplication, and inefficiency. Use when asked to review or simplify changes, "/review-changes", or after completing a feature or fix. Do not use to review a plan before code exists.
+description: Review implemented changes against their goal and fix what holds up — gaps, regressions, excess, duplication, and inefficiency. Use when asked to review or simplify changes, "/review-changes", or after completing a feature or fix. Do not use to review a plan before code exists; use `plan-revision`. To challenge work already reported done, use `challenge-done`.
 ---
 
 # Review Changes
 
-Leave the change correct, complete, and as simple as its goal allows. Judge it as a whole — goal, affected feature, user-visible behavior — against the bar in `AGENTS.md` → Reviews and Findings; the code values (reliable, sound, complete, YAGNI, resilient at external boundaries) define what counts as a gap or excess.
+Leave the change correct, complete, and as simple as its goal allows. Judge it as a whole — goal, affected feature, user-visible behavior — against the bar in `AGENTS.md` → Reviews and Findings; the code values (reliable, resilient at boundaries, sound, complete, YAGNI) define what counts as a gap or excess.
 
 ## Scope
 
@@ -13,17 +13,26 @@ Review the branch diff against its merge base plus uncommitted work, unless the 
 
 ## Review
 
-Check the direction, then look both ways:
+Check the direction, then look for what is wrong, missing, and extra:
 
-- **Direction:** whether the approach serves the spirit of the goal and fits the architecture, project conventions, and YAGNI without hacks, workarounds around an owner, or overcorrection; which decisions stay open; and whether the result is a good user experience (flow, copy, CLI/tool output, errors, empty states), judged from a real smoke test (using synthetic data unless live actions are authorized) to catch CLI/MCP ergonomics friction and unexpected or counterintuitive behavior, not just passing tests, when the change is observable.
-- **Gaps:** anything the bar names, failures at external boundaries the app could recover from but does not, places within the goal where the evidence shows the problem recurs that the change misses, and parts of the goal that do not work end-to-end.
+- **Direction:** whether the approach serves the spirit of the goal and fits the architecture without hacks, workarounds around an owner, or overcorrection; which decisions stay open; and whether the result is a good user experience (flow, copy, output/layout, errors, empty states, unexpected or counterintuitive behavior), judged from a real smoke test (screenshots of key UI states or synthetic CLI/API/MCP runs) when observable.
+- **Defects:** wrong behavior and regressions the change introduces, its own fixes included; in instructions, a rule that fires in the wrong case, a dropped condition, or passages that contradict each other.
+- **Gaps:** anything the bar names, external or boundary failures the app can recover from within `AGENTS.md`'s external-boundary and Goal completion rules, places within the goal where the evidence shows the problem recurs that the change misses, and parts of the goal that do not work end-to-end or are shown working only through a mock, proxy, or narrower case than the path the user runs.
 - **Excess:** what neither the goal nor evidence needs — fixes broader than their problem, speculative options or layers, handling for states that cannot occur, duplicates of existing helpers or patterns, redundant state or logic, and unnecessary work (N+1 queries, over-fetching, unbounded fan-out, repeated calls, no-op state updates, hot-path additions, leaks).
 
-Scale fresh-context reviewers to risk: one for a small contained change, or multiple with change-specific focuses (free to follow evidence beyond them) for larger ones; add a critic as falsifier on the diff whenever the change meets the critic conditions in `AGENTS.md` → Goal completion. Brief each with the user's request for the work in their own words, the bar, goal, non-goals, intended behavior, significant decisions with their evidence (and set-aside alternatives when a design choice was open), and touched surface, without other agents' conclusions or verdicts. Reviewers may propose a simpler approach when the diff shows excess, and challenge a decision or a non-goal the user did not set when evidence shows it defeats the request.
+Scale reviewers to risk: one for a small contained change; for larger ones, independent reviewers with change-specific focuses, free to follow evidence beyond them, plus a critic as falsifier on the diff when the change meets the critic conditions in `AGENTS.md` → Goal completion. Brief each with the user's request for the work in their own words, the bar, goal, non-goals, intended behavior, touched surface, the checks and smoke tests run and what they exercised, and each significant decision as an open question with the evidence for and against it and the alternatives set aside. The reading of the goal counts as a significant decision: its spirit, premise, acceptance criteria, non-goals the user did not set, and interpretations of ambiguous wording. Reviewers handed settled decisions confirm them. Reviewers may propose a simpler approach when the diff shows excess, and challenge a decision or a non-goal the user did not set when evidence shows it defeats the request.
+
+When the diff changes model-visible instructions, review that text with `prompt-engineer` in its composed context; when it adds or updates technical docs or specs asserting system facts, fact-check claims and diagrams against the code.
 
 ## Fix
 
-Wait for every reviewer, then validate each finding against the current code, callers, contracts, and runtime behavior. Fix confirmed material findings at the cause; removing code counts as a fix. Decline the rest with a reason. Run proportionate validation and inspect the resulting diff. Verify trivial, self-evident fixes directly; reuse the original reviewer only to confirm a localized fix to its own finding; for substantive fixes introducing new logic, state, contracts, multi-file behavior, or CLI/MCP behavior, run a targeted fresh re-review of the revised diff and re-run any invalidated checks or smoke test until a pass leaves no unverified material findings. Step back to rethink the design if another pass still hits structural bugs or you are patching your own earlier fixes.
+The loop is done when a pass yields no confirmed material finding, or only ones whose trivial fixes you verified directly, and each fix resolves its finding without going beyond it.
+
+- **Validate** each finding once every reviewer finishes, against the current code, callers, contracts, and runtime behavior; decline each finding that is unconfirmed or not material, with a reason.
+- **Reopen** the direction per `AGENTS.md` → Keep the direction, before any patch, when a confirmed finding shows the approach or the reading of the goal is wrong.
+- **Fix** other confirmed material findings at the cause; removing code counts as a fix. Inspect the resulting diff and run proportionate validation, including invalidated checks and smoke tests.
+- **Re-review** substantive fixes (per `AGENTS.md` → Goal completion) with a targeted review of the revised diff, adding a critic when a fix touches critic conditions; verify trivial, self-evident fixes directly. Use a fresh reviewer: one confirming its own finding anchors on it, so reuse it only for a localized, in-place correction to that finding that adds or removes no code path, behavior, or state and affects nothing beyond that spot (including callers or composed context). Brief it as in Review, plus each fix with the finding and evidence it answers, and ask whether each fix resolves its finding without going beyond it. From the second round on, also give it the diff as it stood before the first fix, and ask whether the fixes together carry more than their findings need, such as duplicate guards or clauses, or a later fix that covers an earlier one's finding.
+- **Step back** per `AGENTS.md` → Keep the direction before patching again when a pass still hits structural bugs or patches your earlier fixes.
 
 ## Report
 
