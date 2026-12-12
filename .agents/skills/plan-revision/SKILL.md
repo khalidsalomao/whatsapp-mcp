@@ -1,36 +1,29 @@
 ---
 name: plan-revision
-description: Audit, challenge, and improve an existing plan or blueprint before execution. Use for "review plan", "revise plan", "audit plan", "improve plan", "critique plan", `/plan-revision`, or pre-implementation plan review. Do not author a new plan; use `plan-builder`. Do not review implemented code; use `review-changes`.
+description: Audits and improves an existing plan or blueprint before execution. Use for plan review, revision, audit, critique, or /plan-revision. Use plan-builder for a new plan and review-changes for implemented work.
 ---
 
 # Plan Revision
 
-Leave the plan correct and ready for its reader: serving the spirit of the goal, grounded in current code. Keep what works and change what is wrong, missing, or extra. Confirming the plan unchanged is a valid outcome; replace its approach only when it is wrong, not when it differs from what you would write.
+Keep a sound plan intact. Change its direction only when evidence shows it fails the goal or a constraint.
 
 ## Verify
 
-State the spirit of the goal in the user's terms. Check the plan's reading of it, scope, and non-goals; its claims, assumptions, and named code against code, tests, docs, and runtime evidence; and the callers and user flows it affects. Check the goal against its base branch (default `main`) and drop steps merged work already covers. Label non-blocking assumptions; ask only when the answer changes the direction.
+Verify the plan's goal, scope, claims, assumptions, and affected paths against the request and current evidence. Label assumptions and unverified claims per `plan-builder` → Investigate. Check the base branch (`main` unless specified) and remove work already merged.
 
 ## Challenge
 
-Judge the approach first, as `plan-builder` → Decide weighs approaches. Then audit against `AGENTS.md` → Reviews and Findings for:
-
-- **Wrong:** a misread goal, a depth that misfits its request (depths per `plan-builder` → Write the Plan), unsupported findings, or stale state.
-- **Missing:** requirements the plan does not cover; reuse; places within the goal where the evidence shows the problem recurs; in an executable plan, failure, migration, or rollout on changed paths, high-impact checks, and steps too vague to act on without reinvestigation.
-- **Extra:** steps, layers, guards, or tests neither the goal nor named evidence needs, and premature detail in a blueprint.
+Judge the direction using `plan-builder` → Decide. Keep the plan's depth unless it conflicts with the request. Apply the corresponding Write the Plan criteria. Per `AGENTS.md` → Reviews and Findings, report only material errors, gaps, or excess. Check whether missing evidence, decisions, dependencies, or acceptance criteria prevent the reader from acting or verifying the outcome. Flag prescribed implementation choices that lack a reason under the plan's depth criteria.
 
 ## Review
 
-Review as `plan-builder` → Review directs, with the original plan and each revision as open questions. When the revised plan meets the critic conditions, skip the critic only when the plan carries a `plan-builder` critique that still covers the revised approach, boundaries, and critic-triggering choices.
+Apply `plan-builder` → Review to the original plan and material revisions. Reuse an existing `plan-builder` critique only while it covers the current approach, boundaries, and every current choice that meets the critic conditions.
 
 ## Output
 
-1. Material findings and the approach decision.
-2. The complete revised plan at its own depth, unless that misfits its request or the user asks for another depth or form (revised sections, a diff, or an in-place edit). Remove stale or contradicted content; add nothing the task does not need.
-3. Blocking questions, only if any.
+Lead with material findings and the verdict on direction. Return the complete plan at the appropriate depth when you revise it, unless the user requests a different form. Include questions only when the answer blocks direction.
 
 ## Quality Checklist
 
-- [ ] Findings, the reading of the goal, and the approach are verified against current code and the base branch.
-- [ ] The revised plan is at the depth its request or the user calls for, preserves ownership, and traces every step, guard, and test to the goal or named evidence.
-- [ ] Critique was sought only under the critic conditions.
+- [ ] Each finding has evidence and a consequence for the outcome or handoff.
+- [ ] The plan is ready at the requested depth, or the remaining blocker is clear.

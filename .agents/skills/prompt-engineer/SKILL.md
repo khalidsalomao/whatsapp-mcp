@@ -40,7 +40,7 @@ Where `AGENTS.md` or a domain skill defines surface ownership for a prompt layer
 - **Start from the smallest text that works.** Add a block only to fix a measured failure.
 - **Cut before adding.** Remove, move, or clarify existing text before writing a new rule.
 - **Cut in this order:** preambles, restated requests, repetition, reassurance, empty hedges, filler, optional background, and implementation detail that does not change behavior. Keep required facts, decisions, caveats, constraints, and next actions.
-- **Cut without changing behavior.** Shortening or merging must keep every condition, permitted alternative, uncertainty, and safety boundary.
+- **Cut without changing behavior.** Keep every condition, required procedure, permitted alternative, uncertainty, and safety boundary. Preserve the non-obvious domain knowledge, decision criteria, and lessons from real failures a fresh agent needs to exercise judgment. Cut steps that constrain the approach without improving the outcome. A run that never exercised a rule cannot show it is redundant.
 - **Delete old-model workarounds.** Remove instructions that only compensate for older models, such as verification nudges and aggressive tool triggers; do not reword them.
 - **Generalize fixes.** State a fix as the general rule. Never name the incident, its symbols, or its numbers. List cases only when the list is a contract.
 - **Rationale only when it extends the rule** to cases you did not list, or keeps a rule that looks arbitrary from being discounted.
