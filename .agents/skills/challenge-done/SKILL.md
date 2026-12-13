@@ -16,12 +16,12 @@ From the session's record, its goal file, commits, and the PR's review threads, 
 Run `review-changes` on the work; it owns reviewer sizing, fixes, re-review, and when to stop. Brief every reviewer it runs, re-reviews included, with:
 
 - the checklist below;
-- every user message that shaped the request, verbatim;
+- every user message that shaped the request, verbatim, asking reviewers to infer what success looks like for the user before weighing the session's rationale;
 - the review-driven changes, adding those this run makes;
 - the checks and smoke tests run on the final state and what they showed (with screenshots of key UI states when UI applies);
 - each significant decision the session made, as an open question with the evidence for and against it and the alternatives set aside. The approach counts, and so does the session's reading of the goal: its premise, acceptance criteria, non-goals it set, and interpretations of ambiguous wording. Reviewers handed settled decisions confirm them.
 
-When validating findings, a guard a finding proposes needs the evidence `AGENTS.md` → Goal completion requires, exemptions included; without it, it goes under Not done. When the work drifted, reopen the direction per `AGENTS.md` → Keep the direction before patching. When the work has an open PR, update it through `submit-pr`.
+When validating findings, a guard a finding proposes needs the evidence `AGENTS.md` → Goal completion requires, exemptions included; without it, it goes under Not done. When the work drifted, reopen the direction per `AGENTS.md` → Keep the direction before patching. When the work has an open PR, update it through `submit-pr`. If the PR changed during submission, recheck only the conclusions affected by those changes before giving the final verdict.
 
 Checklist:
 

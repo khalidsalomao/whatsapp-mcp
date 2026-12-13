@@ -37,11 +37,12 @@ Push with `git push -u origin HEAD`. Use a conventional-commit title covering th
 
 When this repo has configured CI checks or review bots, follow CI and reviews through existing PR monitoring when active, or watch the PR yourself — handling each round below as it lands — until nothing you wait on is still due: the head commit's checks (`gh pr checks --watch`; they do not start while the PR has merge conflicts) and configured review bots' work on that commit. A review bot that reports outside checks may finish or skip a push without posting; give it about 10 minutes before reporting it as pending. Then report what remains until the PR is ready.
 
-When the PR (`<base>` is its base branch) has review comments, failing checks, or merge conflicts, handle each round as one batch:
+Handle review comments, failing checks, and merge conflicts in batches (`<base>` is the PR's base branch). Any edits made while verifying a push start a new batch under the same rules, even if GitHub is green.
 
 - **Conflicts:** fetch `origin <base>`, merge `origin/<base>` in, resolve conflicts, run `AGENTS.md` verification commands, and complete the merge commit before staging separate fix commits.
 - **Triage:** validate every thread and failing check against current code and `AGENTS.md` → Reviews and Findings. Decline issues on unaffected paths (PR-caused regressions stay in scope); do not reopen declined findings without new evidence. Adding or tightening validation needs the evidence in `AGENTS.md` → Goal completion; check first for an upstream cause (contract, default, or prompt text).
-- **Fix and push:** fix confirmed material issues at the cause. When this round made fixes or a conflict merge, run step 3 without `review-changes` (PR reviews re-check the push) plus any invalidated smoke test or required check PR reviews miss (`prompt-engineer` for substantive instruction edits; doc fact-checks), and push once.
+- **Fix and push:** if a finding invalidates the approach or the reading of the goal, reopen the direction before patching per `AGENTS.md` → Goal completion. Fix confirmed material issues at the cause. For fixes or conflict merges, run steps 3.2–3.3 and repeat invalidated smoke tests and any required checks PR reviews miss (`prompt-engineer` for substantive instruction edits, doc fact-checks). Publish the fixes in one push per batch using step 4.
+- **Verify the result:** verify trivial fixes directly. For substantive changes, apply `review-changes` → Fix before reporting ready. Count independent PR reviews where they covered the revised diff with the required context. Request targeted review only for gaps.
 - **Threads:** reply on every thread with what changed or why it is declined, with evidence, and resolve addressed threads.
 
 ## 6. Close out
