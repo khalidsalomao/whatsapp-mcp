@@ -1,6 +1,6 @@
 ---
 name: review-changes
-description: Review implemented changes against their goal and fix what holds up — gaps, regressions, excess, duplication, and inefficiency. Use when asked to review or simplify changes, "/review-changes", or after completing a feature or fix. Do not use to review a plan before code exists; use `plan-revision`. To challenge work already reported done, use `challenge-done`.
+description: Reviews implemented changes against their goal, including findings-only reviews of PRs and local changes. Checks for gaps, regressions, excess, duplication, and inefficiency. Use when asked to review or simplify changes, "/review-changes", or after completing a feature or fix. Do not use to review a plan before code exists; use `plan-revision`. To challenge work already reported done, use `challenge-done`.
 ---
 
 # Review Changes
@@ -23,6 +23,8 @@ Check the direction, then look for what is wrong, missing, and extra:
 Scale reviewers to risk: one for a small contained change; for larger ones, independent reviewers with change-specific focuses, free to follow evidence beyond them, plus a critic as falsifier on the diff when the change meets the critic conditions in `AGENTS.md` → Goal completion. Brief each with the user's request for the work in their own words, the bar, goal, non-goals, intended behavior, touched surface, the checks and smoke tests run and what they exercised, and each significant decision as an open question with the evidence for and against it and the alternatives set aside. The reading of the goal counts as a significant decision: its spirit, premise, acceptance criteria, non-goals the user did not set, and interpretations of ambiguous wording. Reviewers handed settled decisions confirm them. Reviewers may propose a simpler approach when the diff shows excess, and challenge a decision or a non-goal the user did not set when evidence shows it defeats the request.
 
 When the diff changes model-visible instructions, review that text with `prompt-engineer` in its composed context; when it adds or updates technical docs or specs asserting system facts, fact-check claims and diagrams against the code.
+
+For a findings-only request, report material findings or confirm none and stop. Leave files and PRs untouched.
 
 ## Fix
 

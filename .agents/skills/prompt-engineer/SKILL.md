@@ -5,21 +5,29 @@ description: Creates, reviews, and debugs model-visible instructions, including 
 
 # Prompt Engineering
 
-Write instructions that are clear, direct, and concise, free of noise, conflicts, empty hedges, and filler. Each instruction has one owner, is stated once, and exists for a measurable reason.
+Judge a prompt by the decisions and results it produces in the context the model actually receives. Use concise, direct language to make the right behavior easier.
 
-## Reader
+## Intent and reader
 
-The reader is a model with no product, team, or terminology context, and a fixed knowledge cutoff. It guesses at unclear text and spends effort arbitrating contradictions. Check that each term is clear in the composed prompt and relevant to the task; define product terms and acronyms the task needs, and state expectations explicitly.
+For a new prompt, define the outcome and what makes a response or action valid. Give the model the context it needs, including unfamiliar terms and acronyms. Account for gaps in its training and what it can see at runtime.
+
+When revising, use the request, available history, callers and past failures to recover the original intent. Identify the decisions it should change, when it applies and when it should stay out of the way. Distinguish what the agent must do, may do and should initiate on its own.
+
+When asked to optimize an existing prompt, review it as a whole. Reconsider its structure, organization, wording and the value of each instruction. Make it clear, direct and concise, free of noise, conflicts, empty hedges and filler. Preserve the knowledge and distinctions that improve decisions.
+
+Separate the requirements that still apply from the techniques used to elicit them. Preserve domain knowledge, decision criteria, contracts, safety boundaries, required procedures, exceptions and valid alternatives. A step or list once used to encourage exploration can now narrow the search. Check whether it still helps the target models.
 
 ## Ownership
 
-Before adding text, decide:
+Identify what each instruction governs, who needs it and when.
 
-- **Kind:** behavior, fact, procedure, interface meaning, or configuration.
-- **Owner and load time:** the narrowest surface that every agent needing the text loads, and whether it must be resident or can load on demand. Root and harness surfaces hold only what is universal across agents and tasks. In repository instructions for coding agents, a code rule a linter checks (an import, an API call, a naming pattern) is owned by that lint rule, whose message states the fix; drop prose only where the rule runs on every path the prose covers.
-- **Source:** what would make the text wrong. A copy that someone must edit by hand when its source changes is a defect; reference the source or generate the copy instead.
+- **Kind.** Distinguish behavior, facts, procedures, interface meaning and configuration.
+- **Placement.** Choose the narrowest surface every intended reader can use at the decision point. Keep universal guidance in root or harness instructions and load specialized guidance on demand.
+- **Source.** Keep one authoritative source for a rule. Reference it where the reader can reach it or generate dependent text from it. Before removing a repetition, check what each agent actually loads. Keep essential guidance visible to readers that receive different layers.
 
-A prompt is the composed stack: root, system layers, skills, tool descriptions, schemas, runtime context, agent instructions, and parameters. A part that is correct on its own can still restate, contradict, or re-specify another part. After an edit, reread the whole file it lands in and the assembled result, not only the changed passage: an edit can duplicate, contradict, or change when another passage fires. Know each layer's intent, scope, and priority before editing one, and respect each layer's owner: some are fixed contracts, others user-configurable.
+In coding-agent instructions, leave a code rule to its linter and fix message only when the linter enforces it on every path the prose covers.
+
+Read the composed prompt, including system and root instructions, skills, tools, schemas, runtime context, agent instructions and parameters. Respect each layer's scope, priority and ownership, including user-configurable instructions. After editing, reread the whole file and the assembled result for conflicts, duplication and changes to when other rules fire.
 
 Where `AGENTS.md` or a domain skill defines surface ownership for a prompt layer, it overrides this skill where the two differ.
 
@@ -28,34 +36,37 @@ Where `AGENTS.md` or a domain skill defines surface ownership for a prompt layer
 - **Direct.** Use active sentences that state the trigger, the action, and its limits. Use plain conditionals ("Use X when…") instead of `CRITICAL`, `MUST`, "if in doubt", or "default to X", which overweight a rule beyond its scope.
 - **One decision per sentence.** Split chains of conditions and exceptions apart.
 - **Positive first.** State the desired behavior. Prohibit where a violation causes real harm: destructive actions, security boundaries, or dangerous ambiguity.
-- **Committed.** Instructions commit to the best approach rather than listing options. Cut hedges ("generally", "might want to", "consider") unless the uncertainty is real.
-- **Goals over steps.** When several paths can meet the outcome, state what a good result is and how to choose between paths.
-- **One topic, one place.** Group related rules under a label. Repeating a rule inflates its weight; it does not reinforce it.
+- **Committed.** State requirements clearly. Preserve genuine uncertainty and cut empty hedges.
+- **Goals over steps.** When several paths work, state the desired result and how to choose. Require a specific procedure only when the task, a contract, safety or a dependency calls for it.
+- **One topic, one place.** Group related guidance. In the same context, repeated instructions can give a rule unintended weight.
 - **Consistent delimiters:** within one composed prompt, each delimiter means one thing. XML tags, headings, and section titles all work; syntax may differ between independently maintained surfaces.
-- **Output contracts only where owned.** State a format or schema once, on the surface that owns the procedure.
+- **Output contracts.** Define the format or schema on the surface that owns the procedure.
 - **Explicit priority.** When instructions can change mid-conversation, define what carries forward, what gets overridden, and the scope.
 
 ## Conciseness
 
-- **Start from the smallest text that works.** Add a block only to fix a measured failure.
-- **Cut before adding.** Remove, move, or clarify existing text before writing a new rule.
-- **Cut in this order:** preambles, restated requests, repetition, reassurance, empty hedges, filler, optional background, and implementation detail that does not change behavior. Keep required facts, decisions, caveats, constraints, and next actions.
-- **Cut without changing behavior.** Keep every condition, required procedure, permitted alternative, uncertainty, and safety boundary. Preserve the non-obvious domain knowledge, decision criteria, and lessons from real failures a fresh agent needs to exercise judgment. Cut steps that constrain the approach without improving the outcome. A run that never exercised a rule cannot show it is redundant.
-- **Delete old-model workarounds.** Remove instructions that only compensate for older models, such as verification nudges and aggressive tool triggers; do not reword them.
-- **Generalize fixes.** State a fix as the general rule. Never name the incident, its symbols, or its numbers. List cases only when the list is a contract.
-- **Rationale only when it extends the rule** to cases you did not list, or keeps a rule that looks arbitrary from being discounted.
-- **Examples as a last resort.** An example usually means the rule is underspecified, so state the rule instead. Examples steer strongly, drift, and get copied in length and wording. When one is warranted, for a tacit target that resists statement, make it free of real referents and show shape only. When an example must carry a real contract, reference the symbol or cover it with a test against the source. Never copy eval wording, fixtures, case ids, or expected answers into a prompt.
-- **Validate cuts.** A cut counts only if quality holds. Where evals cover the behavior, run them as a regression signal.
+- **Cut before adding.** Remove filler, redundant wording and incidental detail. Keep facts, caveats, constraints and next actions the reader needs. Fix unclear or misplaced guidance before adding an instruction for a demonstrated gap.
+- **Generalize fixes.** State the principle without incident details. Give decision criteria when a list would make valid approaches look out of scope. Keep exact lists where they define a contract.
+- **Rationale.** Explain why when it helps the model generalize or keeps an important rule from looking arbitrary.
+- **Examples as a last resort.** State the rule or decision criteria directly. Use an example only when essential knowledge cannot be conveyed adequately otherwise. Models can overfit to an example, treating incidental details as requirements or overlooking valid alternatives. Use fictional details and show only what matters. Vary the case to check that the model generalizes beyond the example without copying incidental wording, length or choices. For a real contract, reference its source or test the example against it. Never copy eval wording, fixtures, case IDs or expected answers into a prompt.
+
+## Check behavior
+
+Match verification to the risk. For consequential revisions, compare the original and proposed wording under the same conditions. To test a questionable prescription, try stating the goal and decision criteria more openly or, where safe, removing the prescription.
+
+Choose cases that distinguish the alternatives. Revisit the original failure, check a nearby case where the rule should stay inactive or try a new situation where another approach works better. Judge the actions taken and the outcome. Run existing evals that cover the behavior.
+
+Retire a workaround when evidence shows it no longer helps. Narrow it if only some conditions still need it. Age, length and a newer model alone cannot establish redundancy. A passing run says nothing about a rule it never exercised.
 
 ## Tools and schemas
 
-Tool descriptions and schemas ship in context on every turn.
+Check when the model sees the tool catalog, descriptions and schemas. For deferred tools, keep discovery cues visible before selection.
 
 - **Tool description:** lead with the action. Then cover when to use and when not to, prerequisites, side effects, constraints, and output. Put critical constraints near the top and keep the pattern the same across sibling tools.
 - **Field descriptions:** only where they settle format, units, allowed values, or domain meaning. The schema already carries the type.
-- **Placement:** tool choice goes in tool descriptions; multi-step chains go in skills. Prescribe order only when correctness or safety depends on it. Run steps in parallel only when no result decides the next step.
+- **Placement.** Describe when to choose the tool. Use a skill the caller can load for multi-step procedures when available. Prescribe order only where correctness or safety depends on it. Run steps in parallel only when no result determines another step.
 - **Controlled values:** for IDs, enums, statuses, categories, and any other controlled vocabulary, say where to look up allowed values and to use them exactly. Allow new values only when creating them is in scope. Ask the user only when several plausible values remain.
-- **Prerequisites:** name the prerequisites the task needs before it acts; skipping a required lookup is the most common failure.
+- **Prerequisites.** State what must be resolved or verified before acting.
 - **Contract fields:** include only fields the tool or its caller uses; each extra field adds ambiguity and tokens.
 - **Request parameters:** where the provider and harness expose reasoning effort and verbosity, set them there. Never restate any parameter setting in prose. Keep task-specific completeness and output requirements in the prompt.
 
@@ -69,7 +80,7 @@ When the text directs a model through a task, read [references/agent-clauses.md]
 
 ## Checklist
 
-- [ ] Owner chosen; no hand-maintained copy; file and composed stack reread after the edit for contradiction, duplication, and changes to when another passage fires.
+- [ ] Checked ownership, visibility and interactions in the edited file and each affected context.
 - [ ] Changed wording is direct and committed; hedges remain only for real uncertainty.
-- [ ] No cut or merge lost required behavior, dropped a condition, or broadened when a rule fires.
-- [ ] Cuts validated where evals cover the behavior.
+- [ ] Preserved required behavior, including conditions, exceptions and the freedom to choose valid alternatives.
+- [ ] Verified the decisions at risk and identified any gaps in the evidence.

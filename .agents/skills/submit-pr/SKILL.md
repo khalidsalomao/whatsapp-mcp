@@ -1,6 +1,6 @@
 ---
 name: submit-pr
-description: Creates, updates, or watches a GitHub pull request and resolves review comments, failing checks, and merge conflicts. Use on `/submit-pr`, when asked to submit, open, create, update, or watch a PR or address its comments, checks, or conflicts, or on PR events.
+description: Creates, updates, or watches a GitHub pull request and resolves review comments, failing checks, and merge conflicts. Use on `/submit-pr`, when asked to submit, open, create, update, or watch a PR or address its comments, checks, or conflicts, or on PR events. For findings only, use `review-changes` for implemented work or `plan-revision` for a plan.
 ---
 
 # Submit Pull Request
