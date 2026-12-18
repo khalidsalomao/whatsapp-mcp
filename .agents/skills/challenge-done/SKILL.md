@@ -33,7 +33,7 @@ Get a fresh independent assessment, scaling the review to the risks. Include a c
 
 Validate each finding against the goal and current work. Apply `AGENTS.md` → Reviews and Findings and the evidence rules and exceptions in Goal completion. Reject unsupported restrictions with reasons and assess any underlying defect separately. Reopen a mistaken direction before patching.
 
-Fix confirmed issues within scope at their cause. Check trivial post-review corrections directly. For substantive fixes, rerun affected checks, repeat applicable final smoke tests and obtain targeted independent review in fresh context. Check that the fixes together solve the problem without introducing excess.
+Fix confirmed issues within scope at their cause. Verify each fix and rerun any checks and smoke tests it invalidated. Obtain fresh independent review of effects the previous assessment no longer covers. Check that the fixes, individually and together, resolve the findings without overcorrection.
 
 Follow the project’s shipping policy for fixes. Update an open PR through `submit-pr` when authorized. Whenever the work changes, including during submission, revisit the conclusions and evidence affected by that change. Keep valid evidence. Finish when the final outcome is demonstrated and independent review is clean. If blocked, finish unblocked work and say what still prevents acceptance.
 

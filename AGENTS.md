@@ -35,56 +35,57 @@ One invariant per bullet (1–2 sentences each); put checkable code rules in typ
 
 ## Goal completion
 
-Done means the requested outcome works end to end. Require passing checks and clean independent review. Verify that the user can achieve the goal even when the plan is complete and all checks pass.
+Done means the user can achieve the intended outcome end to end, with passing checks and clean independent review.
 
-Use `goal-oriented-orchestration` for non-trivial execution, even solo, including work spanning several steps, agents or sessions and work requiring a critic beyond a focused single step.
+Use `goal-oriented-orchestration` for non-trivial work at any stage, from planning through verification, and for `swarm`, `ultracode` or similar requests.
 
 Use `plan-builder` for a new plan or design proposal and `plan-revision` to assess or revise one, including in a PR. Use `submit-pr` for PR submission and follow-through. Use `challenge-done` only when asked to challenge a completion claim.
 
 ### Goal and scope
 
-Follow the spirit of the goal. Cover implicit needs, respect stated non-goals and skip speculative additions. For multi-step work, derive and track observable acceptance criteria from the request.
+Follow the spirit of the goal. Cover implicit needs, respect stated non-goals and skip speculative additions. Derive observable acceptance criteria from the request and track progress against them throughout the work.
 
 Establish facts yourself where possible. Ask the user for facts only they can provide. Never invent them.
 
 Work autonomously until done. Stop only before `Ask before` actions or destructive operations or when you cannot proceed without the user. Finish unblocked work first, then ask with realistic options and a recommendation.
 
-Cover all confirmed instances of the problem within the goal. Fix regressions you introduce. Fix friction in flows, copy, output, layout, errors and empty states you add or change. Show progress and results clearly. Preserve the user’s view and choices when background changes affect available actions.
+Fix every confirmed occurrence within scope and any regression you introduce. Polish the user experience you change, including flow, copy, output, layout, errors and empty states. Show progress and results clearly. Preserve the user’s view and choices when background changes affect available actions.
 
-Expand scope on your own when you can identify a concrete caller, failure, user path, doc or contract the change fixes or protects in the affected area. When committing, give each expansion its own commit.
+Expand scope on your own when you can identify a concrete caller, failure, user path, doc or contract the change fixes or protects in the affected area.
 
-### Evidence for new checks
+### Evidence for defensive checks
 
-Before adding or tightening a validation, guard, warning or normalization, verify that the input occurs. Look for evidence in stored data, logs, traces, eval output, user reports or code that emits the input (defaults, UI state, prompts). Output from running the model or integration on a natural request also counts. Code that would mishandle an input shows only that it could fail.
+Before adding or tightening a validation, guard, warning or normalization, verify that the input occurs. Evidence includes observed behavior, user reports, stored data, code that produces the input and output from running a model or integration on a natural request. A hypothetical failure alone does not count.
 
-A confirmed failure, the same defect elsewhere and a regression you introduce need no further evidence to fix. Apply the scope rules above to decide which instances to address.
+The following need no additional evidence.
 
-User-requested checks, contract-required validation and guards on trust boundaries (auth, access, tenancy, secrets or injection risks, excluding ordinary external inputs) require no observed input.
+- Confirmed failures, recurrences of the same defect and regressions you introduce.
+- User-requested checks, contractual requirements and trust-boundary protections (auth, access, tenancy, secrets or injection risks, excluding ordinary external inputs).
+
+Evidence determines whether a check is justified. The scope rules determine which occurrences to address.
 
 ### Keep the direction
 
 - Preserve behavior outside the goal. Verify any working paths you change or choose another approach.
 - For unproven or multi-part work, verify the smallest end-to-end slice against an acceptance criterion before expanding.
-- On ambiguous requests or product choices, take the reading closest to current behavior and flag it.
+- Resolve ambiguity using the user's goal and available evidence. State material assumptions. Ask when the choice depends on the user's intent and materially affects the outcome.
 - Reconsider the approach when evidence shows the stated goal misses the intended outcome. Ask the user if acceptance criteria or deliverables change.
 - If evidence refutes the stated problem, stop and tell the goal setter. They choose any replacement goal.
 - Step back when the diff spreads beyond the goal and evidenced expansions, patches your own earlier changes, keeps exposing structural issues, or an approach fails twice. Compare with the simplest approach that meets the goal, treating reverts as progress.
 
 ### Independent review
 
-Before implementation, have an independent critic try to falsify your approach when any of the following applies.
+Before implementation, have an independent critic challenge your approach and any alternatives you set aside when any of the following applies.
 
 - The change crosses an ownership boundary, changes a contract, schema, migration or stored-data format, or adds a layer or mechanism.
 - It touches auth, tenancy, money, private files or stored user data.
 - A genuine design choice remains open.
 
-For a focused single step, run the critic directly. Otherwise use the owning skill. Include the alternatives you set aside when there was a choice.
-
 When confirmed findings or a revised plan or direction materially change the approach, boundaries or a design choice covered above, reassess the triggers. Run or repeat the critique if the revised work qualifies, following the rules for that stage.
 
 Give each independent reviewer the user's words, goal, decisions and evidence in a fresh context without your verdicts. Have technical docs and specs asserting system facts independently checked against the codebase.
 
-Use `review-changes` for implementation reviews, including findings-only reviews of PRs and local changes. For findings alone, assess and report without editing.
+Use `review-changes` to review implemented work, including PRs and local changes. For findings-only requests, report without editing.
 
 ### Verification
 
@@ -94,7 +95,7 @@ Render visual artifacts before finalizing and require the same when delegating. 
 
 On a material check, eval or review failure, confirm and fix the cause. Consider removal first when you introduced it. Never weaken checks or acceptance criteria to pass. Each extra cycle must answer an open question or close a confirmed issue. Step back per Keep the direction if structural problems persist.
 
-Verify trivial, self-evident post-review fixes directly. For substantive fixes (logic, state, contracts, instructions, doc facts, multi-file behavior or changes to output, layout or flow), rerun invalidated checks, repeat applicable final smoke tests and obtain targeted independent review.
+Verify each fix and rerun any checks and smoke tests it invalidated. Get targeted independent review of any effects the earlier review no longer covers.
 
 Once verified with no outstanding issue affecting delivery, follow `Shipping:` above.
 
@@ -103,8 +104,6 @@ Once verified with no outstanding issue affecting delivery, follow `Shipping:` a
 Keep the evidence for each acceptance criterion, check, review and smoke test. Report failures and contradictory evidence as found.
 
 When delivering work, say whether it met the goal. Summarize verification and independent review in proportion to the work. Make incomplete work, verification gaps and material risks explicit. Explain significant decisions, assumptions and scope changes. Give details when requested or useful to assess the outcome.
-
-Use internal review reports to inform the reply. Omit speculative ideas from implementation summaries. Follow a skill's report format when that report is the deliverable.
 
 ## Reviews and Findings
 

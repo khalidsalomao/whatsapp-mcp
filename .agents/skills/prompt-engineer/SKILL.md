@@ -46,6 +46,7 @@ Where `AGENTS.md` or a domain skill defines surface ownership for a prompt layer
 ## Conciseness
 
 - **Cut before adding.** Remove filler, redundant wording and incidental detail. Keep facts, caveats, constraints and next actions the reader needs. Fix unclear or misplaced guidance before adding an instruction for a demonstrated gap.
+- **Slop.** Question instructions that sound useful but offer no actionable guidance or have no practical effect on the intended behavior.
 - **Generalize fixes.** State the principle without incident details. Give decision criteria when a list would make valid approaches look out of scope. Keep exact lists where they define a contract.
 - **Rationale.** Explain why when it helps the model generalize or keeps an important rule from looking arbitrary.
 - **Examples as a last resort.** State the rule or decision criteria directly. Use an example only when essential knowledge cannot be conveyed adequately otherwise. Models can overfit to an example, treating incidental details as requirements or overlooking valid alternatives. Use fictional details and show only what matters. Vary the case to check that the model generalizes beyond the example without copying incidental wording, length or choices. For a real contract, reference its source or test the example against it. Never copy eval wording, fixtures, case IDs or expected answers into a prompt.
@@ -54,7 +55,9 @@ Where `AGENTS.md` or a domain skill defines surface ownership for a prompt layer
 
 Match verification to the risk. For consequential revisions, compare the original and proposed wording under the same conditions. To test a questionable prescription, try stating the goal and decision criteria more openly or, where safe, removing the prescription.
 
-Choose cases that distinguish the alternatives. Revisit the original failure, check a nearby case where the rule should stay inactive or try a new situation where another approach works better. Judge the actions taken and the outcome. Run existing evals that cover the behavior.
+Identify what the instruction should improve and what should remain unaffected. Check for unintended changes to other decisions and outcomes, including when the instruction is followed correctly.
+
+Choose cases that distinguish the alternatives. Revisit the original failure, check a nearby case where the rule should stay inactive or try a new situation where another approach works better. Judge the overall result, including gains in the intended behavior, regressions elsewhere and any unnecessary narrowing of valid approaches. Run existing evals that cover the behavior.
 
 Retire a workaround when evidence shows it no longer helps. Narrow it if only some conditions still need it. Age, length and a newer model alone cannot establish redundancy. A passing run says nothing about a rule it never exercised.
 

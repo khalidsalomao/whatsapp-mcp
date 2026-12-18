@@ -1,14 +1,14 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "skills": {
-    "challenge-done": "sha256:528047859fc2b55e2af724c8dd431620bf1965e15126a6e9800b9d0cacfca706",
-    "goal-oriented-orchestration": "sha256:7cb036fa8b28e1680fec03e2daadd178e8d9060512ab77785c89b85a976996e3",
+    "challenge-done": "sha256:8e0282b29a1987ed4fdc3d1ae8b6b1da3e96eb69f7ff7d20ff1c7696c4c456bc",
+    "goal-oriented-orchestration": "sha256:12f848400121e1e6855e31c4a49c20db4a1c531b85faa1de8cbbfa603201b9f4",
     "plan-builder": "sha256:4597f45241e875cf6715614690d4d02943f4639764b10735ae272b990218abd4",
     "plan-revision": "sha256:ea735ac5ae748ad70f9e24cbe3caf99654290e674f75661742856c14543406e7",
-    "prompt-engineer": "sha256:0928b6536f761b0c891b814b8fa2ce0cd9e5d984735ce8ed295db9d1d3780400",
-    "review-changes": "sha256:2ca77c02187aecc872184a6fe11c2d132b0d3d3145f7314c14e45b24a7a1cb86",
+    "prompt-engineer": "sha256:0356ba99954dcdeb281ee4fe10b4ed8e7510dd9c1de6da0c713180be41c57191",
+    "review-changes": "sha256:bc3a6189f16da5e48a3d2e2eb47f00bcee8808c3ae6d199c6589695f76146df8",
     "skill-creator": "sha256:942901fc4dacd958e4ed373c761fb07160033603bdfaeb7b62947828175ffeae",
-    "submit-pr": "sha256:79e7efba000f3f0ed048993f9b7f9521c8d4aa33669759d9988b04b0a1f12e57",
+    "submit-pr": "sha256:6319b4cbd1ed11165560c596df2647f80f299711f4ae52e79c31b46136c71eba",
     "writing-tests": "sha256:070a14de38b1e82bf197edc8df781c50c12bc9e6d7dc817783286f79c2cb3f76"
   }
 }

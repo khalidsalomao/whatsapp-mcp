@@ -1,60 +1,79 @@
 ---
 name: goal-oriented-orchestration
-description: Drive complex work to verified completion — exploring a direction, proving it in implementation, and judging the result against the spirit of the goal — directly or by coordinating agents, sessions, and workflows. Use when asked to execute or finish non-trivial work to completion or to orchestrate agents, or when work spans several steps, agents, or sessions.
+description: Guides non-trivial work from planning through verification, including investigations, design decisions, implementation and review. Use at any stage and for swarm, ultracode or similar requests to coordinate agents or workflows.
 ---
 
 # Goal-oriented orchestration
 
-You own the outcome and the direction through verified done. `AGENTS.md` → Goal completion sets done, scope, expansion evidence, direction checks, and stop conditions; this skill runs that loop: Explore settles a direction, Prove builds it and returns to Explore at an impasse, and Judge accepts the result or sends it back to Explore. Implement directly or delegate, task by task: delegate work that is independent, needs a fresh reviewer, or would outrun your context. Keep a goal file when work spans multiple slices or sessions, delegates work beyond review/critique, or takes enough steps to outlive context. Otherwise run the loop inline.
+Own the goal and drive the work until done. Judge completion by whether the user can achieve the intended outcome.
+
+Carry implementation work from exploration through verification and independent review to delivery under the project’s shipping policy.
 
 ## Goal file
 
-When the work needs one (above), keep one compact live execution board per goal at `.agents/scratchpad/<goal-slug>.md` at the worktree root (git-ignored, not permanent docs — keep secrets out). Write only your own goal's file. When resuming — after compaction, in a new session, or on CI and review events — read the file whose branch or PR matches the current work, and check it against the branch, commits, and PR.
+Keep a goal file when work spans multiple slices or sessions, involves delegation beyond review or critique, or may outlive your context. Otherwise track progress inline.
 
-Track the spirit of the goal, the outcome, acceptance criteria, non-goals, what must keep working, live status, active and finished delegations (with agent/session references), decisions, expansions, ruled-out approaches with evidence, remaining work, next action, branch, and PR link; reference a written plan rather than copying it. Update at real state transitions and rewrite stale entries to keep it compact.
+Keep one compact file per goal at `.agents/scratchpad/<goal-slug>.md` in the worktree. Write only your own goal's file and keep secrets out. When resuming after compaction, in a new session or on CI and review events, match the file to the current work and verify it against the branch, commits and PR when applicable.
 
-When the goal is done (after its PR merges, when it has one) or dropped, delete its file and the scratch files it used; the PR or final report keeps the record. When work pauses, keep the file and mark it paused with its next action.
+Record the intended outcome, acceptance criteria, non-goals and what must keep working. Track status, active and completed delegations with agent or session references, remaining work and next action. Record decisions, expansions and rejected alternatives with the evidence behind them. Include the branch and PR link when applicable. Link to existing plans. Update the file as the work changes, replacing stale entries.
+
+When the goal is done or dropped, delete its file and your temporary files for that goal.
 
 ## Explore
 
-Settle a direction that serves the spirit of the goal before building. State that spirit first, in the user's terms: who the work is for and what they will notice when it works. It is the yardstick for later choices and itself a hypothesis.
+State the goal in the user's terms, including who the work is for and what they will notice when it works. Test that interpretation against the evidence and use it to judge alternatives.
 
-Check the goal against its current base branch (default `main`); when merged work already covers part of it, report that and re-scope to what remains. Map the callers, sibling paths, and user flows the goal touches, and name each place the evidence shows the problem recurs: cover those within the goal. Apply the expansion criteria in `AGENTS.md` → Goal completion to any others.
+For repository work, check the current base branch (default `main`). If merged work already covers part of the goal, report it and focus on what remains. Map affected callers, sibling paths and user flows. Identify confirmed recurrences and apply the scope and expansion rules in `AGENTS.md` → Goal completion.
 
-When the design is open, develop candidates independently, none seeing another's design, and weigh them first by how well they serve the spirit, then by cost and risk among those that serve it. When the choice meets the critic conditions in `AGENTS.md` → Goal completion, have an independent agent try to falsify it, and your stated spirit, against the user's words before building, including whether a simpler approach, an existing repo path, or the dependency's documented APIs would meet the goal. Give that agent the alternatives you set aside and the dependency's documented options, and ask which it would build; a critic shown one design tends to confirm it. Apply the critic re-run rule in `AGENTS.md` → Goal completion when confirmed findings or a reopened direction (including resuming mid-build) materially change the direction. When an approach depends on runtime behavior that code and docs alone cannot prove — such as model behavior across providers, external services, or framework runtime semantics — flag those assumptions as unproven in the direction and any critique. Validate the thinnest live slice against its acceptance criterion before widening scope or fanning out parallel work. Before building, tell the user the spirit and the settled design in a few lines (the approach, the alternatives set aside, what the critic changed) and keep working; it informs them, it does not ask for approval. Acceptance criteria describe outcomes; a criterion that dictates the mechanism is part of the direction and faces the same challenge.
+When the design is open, develop candidates independently, none seeing another's design. Weigh them first by how well they serve the goal, then by cost and risk among those that do. Acceptance criteria describe outcomes. Challenge any inferred implementation choice embedded in them.
 
-When the step-back signals in `AGENTS.md` fire, or agent evidence contradicts the recorded direction, reopen it before more investigation. A later request that changes a schema or mechanism, widens who receives something, or reuses a pattern at a new scale also reopens it, even when it reads as a small follow-up: an existing pattern shows convention, not fitness for the new use.
+When `AGENTS.md` → Goal completion calls for a critic, have one try to falsify both the approach and your interpretation of the goal against the user's words. Ask whether a simpler approach, an existing repo path or the dependency's documented APIs would meet the goal. Give that agent the alternatives you set aside and the dependency's documented options, and ask which it would choose. Reassess the critic triggers after material changes in direction, including when resuming work.
+
+Validate critical assumptions before relying on them.
+
+Before implementation, briefly share the chosen direction and significant trade-offs. Continue unless a decision requires the user.
+
+When independent assessments materially disagree, identify what drives the disagreement. Test the assumptions that could change the decision. Where the disagreement reflects a genuine trade-off, weigh it against the user's goal.
+
+Follow the step-back signals in `AGENTS.md` → Keep the direction. Reassess the direction when new evidence or changed requirements challenge its assumptions, even on small follow-ups. Check whether existing patterns still fit the new context.
 
 ## Prove
 
-Build the settled direction. Load the skills for each area before editing it. Give each agent a bounded task, the whole goal in the user's words with your stated spirit, what must keep working, and the context, evidence, and constraints that change its decisions. Investigation briefs ask what occurs and what fails, with evidence; an open request for other possible cases returns inputs nobody has observed. State `Done means:` with observable criteria and how to check them. A check of new behavior counts only if it fails without the change; for a measured number, that means a gain beyond run-to-run noise against a baseline measured under the same conditions. Mark each stated finding as reproduced (how, where) or inferred from code; for an inferred one, the first done criterion is reproducing it.
+Load the skills for each area before editing it.
+
+Use checks that can distinguish the intended improvement from the previous behavior. For measured improvements, require a gain beyond run-to-run noise under comparable conditions.
+
+## Delegation
+
+Delegate work that is independent, needs a fresh reviewer or would outrun your context. Give each agent a bounded task, the goal in the user's words, your interpretation as a hypothesis, what must keep working, and the context, evidence, and constraints that change its decisions. State `Done means:` with observable criteria and how to check them.
+
+Distinguish observed facts from inferences. Require agents to verify suspected defects before acting on them and report evidence that contradicts the premise.
 
 In each brief, allow expansions local to the task. Expansions that reach other areas, add layers, or change working behavior come back with evidence for you to decide.
 
 Agents use the session model unless the user names another. A cheaper model fits only mechanical tasks with a check that fails on wrong work.
 
-Size agents and checks to the change's risk; a small fix needs only the floor in `AGENTS.md` → Goal completion.
+Scale delegation and verification to risk.
 
-Sequence dependent work; parallelize independent work with clear ownership of shared files and test environments. Choose the form by how the work returns:
+Sequence dependent work. Parallelize independent work with clear ownership of shared files and test environments.
 
-- **Agents** report to you within the session.
-- **Workflows** script fan-out and adversarial verification when the user opted in.
-- **Separate sessions** fit an independent goal with its own branch or PR. Each works in its own worktree and keeps its own goal file naming its parent session; verify its branch or PR before relying on its report.
+- **Workflows** script fan-out and adversarial verification when the user opted in (ultracode).
+- **Separate sessions** fit an independent goal with its own branch or PR. Each works in its own worktree and keeps its own goal file naming its parent session. Verify its branch or PR before relying on its report.
 
 Ask agents to return their conclusion, evidence, ruled-out approaches, expansions made or proposed, limitations, and whether their done criteria were met and checked.
 
 ## Context
 
-Reuse an agent's conversation for related follow-up; send changed facts, new evidence, and the next goal without repeating history. When reuse is unavailable, hand off compactly from the goal file (when one exists) and current artifacts.
+Reuse an agent's conversation for related follow-up. Send changed facts, new evidence and the next goal without repeating history. When reuse is unavailable, hand off compactly from the goal file (when one exists) and current artifacts.
 
-Give independent agents and reviewers fresh conversations with the goal, constraints, artifacts, and evidence needed to judge the work, without other agents' conclusions presented as facts (reviewer reuse follows `review-changes`). For consequential decisions, ask reviewers to derive the expected outcome from the user's words before weighing the proposed solution and its rationale.
+Give independent agents and reviewers fresh conversations with the goal, constraints, artifacts, and evidence needed to judge the work, without other agents' conclusions presented as facts (reviewer reuse follows `review-changes`).
+
+For consequential decisions, have independent agents and reviewers derive the intended outcome from the user's words and relevant evidence before weighing your interpretation or proposed solution. Keep inferred requirements, constraints and exclusions open to challenge.
 
 ## Judge
 
-Before reporting done, judge whether the combined result delivers the spirit of the goal end to end, not only whether the code is correct. Run the `review-changes` skill on the combined change; it owns the reviewer brief, fixes, re-review, and when to stop. Run the smoke test after the last material change, exercising what the spirit says the user will notice. Confirm all delegated work is resolved and verify each agent's expansions and completion claims against current artifacts and behavior, including the combined outcome.
+Check the combined result against the user's goal. Confirm all delegated work is resolved and verify each agent's expansions and completion claims against current evidence. Return to Explore at an impasse or if the result misses the goal.
 
-Done is the verified outcome in `AGENTS.md` → Goal completion. Follow its commit, push, and deploy workflow; when the repo uses pull requests, you are on a PR branch, or the user asks for a PR, submit through `submit-pr` (which owns the PR, CI results, and review comments) unless the user held it back. Merging stays with the user.
+When the user asks only for a plan or assessment, stop there.
 
-## Reporting
-
-Keep progress updates to the bottom line. Report decisions, evidence, and blockers; state uncertainty precisely.
+For implementation, run the `review-changes` skill on the combined change and follow its guidance on fixes and re-review. Smoke-test observable behavior after the last material change, exercising what the user will notice. Follow the project’s `Shipping:` and `Ask before:` rules. When a PR is required or requested and publication is authorized, use `submit-pr` through checks and review feedback. Leave merging to the user.
